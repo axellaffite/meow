@@ -27,7 +27,7 @@ src/
     testing.rs        what feature tests share: a fake `Host`, menu helpers
     appearance/       mod.rs, tests.rs
     agenda/           mod.rs, tests.rs
-    background_check/ mod.rs, tests.rs
+    background_check/ mod.rs, triage.rs, tests.rs
     daily_actions/    mod.rs, tests.rs
     routines/         mod.rs (state, messages, `impl Feature`), page.rs, tests.rs
     slack/            mod.rs, one file per part (conversations, assist, voice,
