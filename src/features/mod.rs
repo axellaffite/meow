@@ -6,6 +6,7 @@ mod agenda;
 mod appearance;
 mod background_check;
 mod daily_actions;
+mod notifications;
 mod routines;
 mod slack;
 #[cfg(test)]
@@ -27,6 +28,7 @@ pub(crate) fn all(settings: &mut Store) -> Vec<Box<dyn Feature>> {
         Box::new(appearance::Theme::from_settings(settings.get())),
         Box::new(background_check::BackgroundCheck::from_env()),
         Box::new(daily_actions::DailyActions::new()),
+        Box::new(notifications::Notifications::from_settings(settings.get())),
         Box::new(routines::ScheduledTasks::from_env()),
         Box::new(slack::Slack::from_settings(settings.get())),
         Box::new(update::Update::from_env()),
