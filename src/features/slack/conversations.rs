@@ -608,10 +608,10 @@ impl Slack {
                         self.slack.focus.clear();
                     }
                     if from_others && !self.slack_visible(host) {
-                        host.alert();
+                        host.alert(Kind::Slack);
                     }
                 } else if from_others {
-                    host.alert();
+                    host.alert(Kind::Slack);
                 }
             }
             Event::Thread {
