@@ -4,7 +4,7 @@
 //! and one line in `features::all`, never a field on `App` or a `UiEvent`.
 
 use meow::actions::QuickAction;
-use meow::activity::{Activity, Banners, Link, Note};
+use meow::activity::{Activity, Alerts, Kind, Link, Note};
 use meow::agent::Proposal;
 use meow::claude::ClaudeEnv;
 use meow::conversations::ChatId;
@@ -131,8 +131,9 @@ pub(crate) trait Host {
     /// Shows `!` over the cat until conversation `chat` is seen, unless it is
     /// on screen already.
     fn flag_unread(&mut self, chat: &ChatId);
-    /// Shows `!` over the cat until the bubble is opened.
-    fn alert(&mut self);
+    /// Shows `!` over the cat until the bubble is opened, for news of
+    /// `kind`, unless the user keeps that kind quiet in Meow.
+    fn alert(&mut self, kind: Kind);
     /// A macOS banner, unless the user turned banners off.
     fn notify(&mut self, text: &str);
     /// Something that happened, for the Activity page (with a banner, if
@@ -141,9 +142,10 @@ pub(crate) trait Host {
     /// Something that happened, for the Activity page only: news that needs
     /// no attention, never a banner.
     fn record_quietly(&mut self, note: Note);
-    /// Which news shows a macOS banner too (all of it until a feature says).
+    /// Which news shows in Meow, and which as a macOS banner too (all of it
+    /// until a feature says).
     #[expect(dead_code, reason = "Settings › Notifications uses it, in its own PR")]
-    fn set_banners(&mut self, banners: Banners);
+    fn set_alerts(&mut self, alerts: Alerts);
     /// Marks the Activity items `about` matches as read.
     fn read_activity(&mut self, about: &dyn Fn(&Activity) -> bool);
     /// Opens the chat bubble on `page`.
@@ -235,12 +237,14 @@ impl Host for AppHost<'_> {
         self.app.flag_unread(chat);
     }
 
-    fn alert(&mut self) {
-        self.app.unread = true;
+    fn alert(&mut self, kind: Kind) {
+        if self.app.activity.alerts.shows_in_meow(kind) {
+            self.app.unread = true;
+        }
     }
 
     fn notify(&mut self, text: &str) {
-        if self.app.activity.banners.on {
+        if self.app.activity.alerts.banners.on {
             notify::post("Meow", text);
         }
     }
@@ -364,8 +368,8 @@ impl Host for AppHost<'_> {
         self.app.log_activity(note, false);
     }
 
-    fn set_banners(&mut self, banners: Banners) {
-        self.app.activity.banners = banners;
+    fn set_alerts(&mut self, alerts: Alerts) {
+        self.app.activity.alerts = alerts;
     }
 
     /// None while taking snapshots: they show pages, and never run Claude to
