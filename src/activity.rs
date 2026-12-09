@@ -141,6 +141,25 @@ impl Banners {
     }
 }
 
+/// How news gets the user's attention: in Meow (the cat's `!`, the icons
+/// over it, the Activity count) and as a macOS banner, each chosen per kind.
+/// Every item still goes to the Activity page.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Alerts {
+    /// Kinds of news Meow keeps quiet: they arrive in Activity already read,
+    /// with no `!` over the cat.
+    pub quiet: Vec<Kind>,
+    /// Which news shows a macOS banner too.
+    pub banners: Banners,
+}
+
+impl Alerts {
+    /// Whether news of `kind` shows in Meow, unread with the cat's `!`.
+    pub fn shows_in_meow(&self, kind: Kind) -> bool {
+        !self.quiet.contains(&kind)
+    }
+}
+
 /// What a new item says, before it joins the log.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Note {
@@ -406,6 +425,22 @@ mod tests {
                 thread_ts: None
             }
         );
+    }
+
+    #[test]
+    fn meow_and_banners_are_chosen_apart_for_each_kind() {
+        let alerts = Alerts {
+            quiet: vec![Kind::Tasks],
+            banners: Banners {
+                on: true,
+                muted: vec![Kind::Slack],
+            },
+        };
+        assert!(!alerts.shows_in_meow(Kind::Tasks) && alerts.banners.allows(Kind::Tasks));
+        assert!(alerts.shows_in_meow(Kind::Slack) && !alerts.banners.allows(Kind::Slack));
+        let all = Alerts::default();
+        assert!(Kind::ALL.iter().all(|&kind| all.shows_in_meow(kind)));
+        assert!(Kind::ALL.iter().all(|&kind| all.banners.allows(kind)));
     }
 
     #[test]

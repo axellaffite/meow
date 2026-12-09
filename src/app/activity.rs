@@ -2,7 +2,7 @@
 //! log and macOS banners, and the cat shows where unread ones come from.
 //! Opening the page marks them read; each can be dismissed, or all cleared.
 
-use meow::activity::{self, ActivityLog, Banners, Kind, Link, Note};
+use meow::activity::{self, ActivityLog, Alerts, Kind, Link, Note};
 use meow::conversations::ChatId;
 use meow::source::{self, Icons};
 use meow::sprites::{Bubble, Facing, Look};
@@ -20,8 +20,8 @@ pub(super) struct ActivityState {
     path: Option<std::path::PathBuf>,
     /// Whether unread news shows its icons over the cat, or just its `!`.
     pub(super) news_shown: bool,
-    /// Which news shows a macOS banner too.
-    pub(super) banners: Banners,
+    /// Which news shows in Meow, and which as a macOS banner too.
+    pub(super) alerts: Alerts,
 }
 
 impl ActivityState {
@@ -38,7 +38,7 @@ impl ActivityState {
                         log,
                         path: Some(path),
                         news_shown: true,
-                        banners: Banners::default(),
+                        alerts: Alerts::default(),
                     },
                     None,
                 )
@@ -55,7 +55,7 @@ impl ActivityState {
             log: ActivityLog::default(),
             path,
             news_shown: true,
-            banners: Banners::default(),
+            alerts: Alerts::default(),
         }
     }
 }
@@ -63,13 +63,14 @@ impl ActivityState {
 impl App {
     /// Records something that happened, with a banner unless the Activity
     /// page is on screen (then it is read at once) or banners of its kind are
-    /// turned off.
+    /// turned off. News of a kind kept quiet in Meow arrives already read.
     pub(super) fn notify(&mut self, note: Note) {
         self.log_activity(note, true);
     }
 
     /// Records something that happened; a banner only when `banner` is true
-    /// and the user's banner settings allow its kind.
+    /// and the user's banner settings allow its kind; already read when the
+    /// user keeps its kind quiet in Meow.
     pub(super) fn log_activity(&mut self, note: Note, banner: bool) {
         let now = now_secs();
         self.activity.log.prune(now);
@@ -81,11 +82,16 @@ impl App {
             .clone()
             .unwrap_or_else(|| kind_name(item.kind).to_string());
         let title = item.title.clone();
-        let kind = item.kind;
+        let (id, kind) = (item.id, item.kind);
         if self.activity_visible() {
             self.activity.log.mark_all_read();
-        } else if banner && self.activity.banners.allows(kind) {
-            notify::post(&title, &body);
+        } else {
+            if !self.activity.alerts.shows_in_meow(kind) {
+                self.activity.log.mark_read_where(|item| item.id == id);
+            }
+            if banner && self.activity.alerts.banners.allows(kind) {
+                notify::post(&title, &body);
+            }
         }
         self.activity_changed();
     }

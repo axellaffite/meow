@@ -4,7 +4,7 @@
 
 use meow::action_results::ActionResults;
 use meow::actions::QuickAction;
-use meow::activity::{Activity, Banners, Note};
+use meow::activity::{Activity, Alerts, Kind, Note};
 use meow::agent::Proposal;
 use meow::claude::ClaudeEnv;
 use meow::conversations::ChatId;
@@ -29,9 +29,8 @@ pub(crate) struct FakeHost {
     pub(crate) notes: Vec<Note>,
     /// Notes recorded for Activity only, with no banner.
     pub(crate) quiet_notes: Vec<Note>,
-    /// Each banner setting the app was given.
-    #[expect(dead_code, reason = "Settings › Notifications reads it, in its own PR")]
-    pub(crate) banner_settings: Vec<Banners>,
+    /// Each alert setting the app was given.
+    pub(crate) alert_settings: Vec<Alerts>,
     pub(crate) badges: Vec<(&'static str, usize)>,
     /// `None` (the default): Claude is not ready, and nothing ever runs.
     pub(crate) claude_env: Option<ClaudeEnv>,
@@ -78,7 +77,7 @@ impl Host for FakeHost {
         self.unread.push(chat.clone());
     }
 
-    fn alert(&mut self) {
+    fn alert(&mut self, _kind: Kind) {
         self.alerts += 1;
     }
 
@@ -131,8 +130,8 @@ impl Host for FakeHost {
         self.quiet_notes.push(note);
     }
 
-    fn set_banners(&mut self, banners: Banners) {
-        self.banner_settings.push(banners);
+    fn set_alerts(&mut self, alerts: Alerts) {
+        self.alert_settings.push(alerts);
     }
 
     fn claude(&self) -> Option<&ClaudeEnv> {
