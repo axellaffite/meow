@@ -25,7 +25,7 @@ pub(crate) fn all(settings: &mut Store) -> Vec<Box<dyn Feature>> {
     vec![
         Box::new(agenda::AgendaRefresh::from_env()),
         Box::new(appearance::Theme::from_settings(settings.get())),
-        Box::new(background_check::BackgroundCheck::from_env()),
+        Box::new(background_check::BackgroundCheck::from_settings(settings.get())),
         Box::new(daily_actions::DailyActions::new()),
         Box::new(routines::ScheduledTasks::from_env()),
         Box::new(slack::Slack::from_settings(settings.get())),
